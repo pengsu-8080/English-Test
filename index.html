@@ -50,7 +50,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 .line.c{line-height:2.7}
 .tr{font-size:14px;color:var(--muted);line-height:1.5;margin:-6px 0 12px}
 .tray{position:sticky;bottom:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);margin-top:12px}
-.chip.l{min-width:46px;height:46px;font-size:21px;font-weight:600;padding:0}
+.chip.l{min-width:38px;height:38px;font-size:17px;font-weight:600;padding:0 4px}
 .kv{display:grid;grid-template-columns:6.5em 1fr;gap:8px 10px;align-items:baseline}.kv b{color:var(--muted);font-weight:600;font-size:14px}
 .pct{font-size:46px;font-weight:800;color:var(--ac);line-height:1.1}
 .wr{border-top:1px solid var(--bd);padding:8px 0}
@@ -125,8 +125,8 @@ function saveFile(items,msgEl){const txt=exportJSON(items),name=exportName(items
  catch(e){msgEl.textContent='파일 저장이 안 되는 환경이에요. "📋 내용 복사"를 이용하세요.';}}
 const LV=[.3,.5,.7,1],LN=['30%','50%','70%','전부'],LNAME=['하수','중수','고수','마스터'];
 const TL={text:'본문',dialogue:'대화문',words:'단어'},TORD={words:0,dialogue:1,text:2};
-const MLBL={cloze:'빈칸 채우기',order:'문장 순서',flow:'대화 순서',wstudy:'학습',wko:'영한',wen:'한영',wdef:'영영',wex:'예문 빈칸'};
-const MLONG={cloze:'빈칸 채우기',order:'문장 순서(문장별 단어 배열)',flow:'대화 순서 배열(문장 흐름)',wstudy:'단어 학습(카드 보기)',wko:'영한 (영어→뜻)',wen:'한영 (뜻→영어)',wdef:'영영 (영영풀이→단어)',wex:'예문 빈칸 채우기'};
+const MLBL={cloze:'빈칸 채우기',order:'문장 순서',flow:'대화 순서',sstudy:'학습',wstudy:'학습',wko:'영한',wen:'한영',wdef:'영영',wex:'예문 빈칸'};
+const MLONG={cloze:'빈칸 채우기',order:'문장 순서(문장별 단어 배열)',flow:'대화 순서 배열(문장 흐름)',sstudy:'문장 학습(카드 보기)',wstudy:'단어 학습(카드 보기)',wko:'영한 (영어→뜻)',wen:'한영 (뜻→영어)',wdef:'영영 (영영풀이→단어)',wex:'예문 빈칸 채우기'};
 const typeOf=p=>p.type||p.kind||'text';
 const S={title:'',type:'text',grade:'',lesson:'',sents:[],tr:[],words:[],widx:{},showTr:true,mode:'cloze',rank:null,ses:{},modes:[]};
 function parse(text){
@@ -224,11 +224,11 @@ function start(p){
  }else{
   const sents=parse(p.text||'');if(!sents.some(x=>!x.mark))return false;
   S.sents=sents;S.tr=(p.trans||'').split(/\r?\n/).map(x=>x.trim());applyGoals(sents,S.goals);prepText(sents);S.parts=buildParts();
-  S.modes=['cloze','order'].concat(type==='dialogue'&&S.parts.length?['flow']:[]);
+  S.modes=['sstudy','cloze','order'].concat(type==='dialogue'&&S.parts.length?['flow']:[]);
  }
  S.mode=S.modes[0];S.modes.forEach(m=>mk(m));practice();return true;
 }
-function mk(m){if(m==='cloze')S.ses.cloze=mkCS(1);else if(m==='order')mkOS();else if(m==='flow')S.ses.flow=mkFS();else if(m==='wstudy')S.ses.wstudy=mkStudy();else mkWS(m);}
+function mk(m){if(m==='cloze')S.ses.cloze=mkCS(1);else if(m==='order')mkOS();else if(m==='flow')S.ses.flow=mkFS();else if(m==='sstudy')S.ses.sstudy=mkSStudy();else if(m==='wstudy')S.ses.wstudy=mkStudy();else mkWS(m);}
 
 /* ---------- sessions ---------- */
 function mkCS(lv){return{level:lv||1,cleared:{},prog:{},blanks:null,sel:0,checks:0,fa:0,ft:0,lv:{},wrong:{},bad:0,t0:Date.now(),done:false,end:0,msg:'',lvDone:false};}
@@ -265,7 +265,7 @@ function loadWQ(W){const m=W.mode,i=W.q[0],w=S.words[i];W.tries=0;W.msg='';W.ok=
 function progCloze(){const C=S.ses.cloze;if(C.done)return 100;const B=C.blanks,okN=B?B.filter(b=>b.state==='ok').length:0;return B&&B.length?Math.round(okN/B.length*100):0;}
 function progQ(X){if(X.done)return 100;return Math.round((X.total-new Set(X.q).size)/X.total*100);}
 function progFlow(){const F=S.ses.flow;if(F.done)return 100;let t=0,d=0;F.parts.forEach(p=>{t+=p.idxs.length;d+=p.done?p.idxs.length:p.best;});return Math.round(d/t*100);}
-const progOf=m=>m==='cloze'?progCloze():m==='flow'?progFlow():m==='wstudy'?(S.ses.wstudy.done?100:Math.round(S.ses.wstudy.seen.size/S.ses.wstudy.total*100)):progQ(S.ses[m]);
+const progOf=m=>m==='cloze'?progCloze():m==='flow'?progFlow():m==='sstudy'?(S.ses.sstudy.done?100:Math.round(S.ses.sstudy.seen.size/S.ses.sstudy.total*100)):m==='wstudy'?(S.ses.wstudy.done?100:Math.round(S.ses.wstudy.seen.size/S.ses.wstudy.total*100)):progQ(S.ses[m]);
 
 /* ---------- home / list ---------- */
 function nameField(){return h('input',{type:'text',value:NAME,placeholder:'이름 (결과지에 표시돼요)',oninput:e=>{NAME=e.target.value;try{localStorage.setItem('memo_name',NAME);}catch(x){}}});}
@@ -429,7 +429,7 @@ function practice(){
   h('div',{class:'seg'},S.modes.map(tab)),
   hasTr?h('label',{style:'display:flex;gap:6px;align-items:center;margin:0 0 6px;color:var(--fg)'},h('input',{type:'checkbox',checked:S.showTr||null,onchange:e=>{S.showTr=e.target.checked;practice();}}),S.type==='words'?'예문 해석 보기':'한글 해석 보기'):null,
   h('div',{id:'pane'}));
- const m=S.mode;if(m==='cloze')cloze();else if(m==='order')order();else if(m==='flow')flowView();else if(m==='wstudy')studyView();else wordQ(m);
+ const m=S.mode;if(m==='cloze')cloze();else if(m==='order')order();else if(m==='flow')flowView();else if(m==='sstudy')sstudyView();else if(m==='wstudy')studyView();else wordQ(m);
 }
 function doneCard(mode){
  document.getElementById('pane').append(h('div',{class:'card'},h('b',{},MLONG[mode]+'을(를) 모두 마쳤어요! 🎉'),
@@ -477,7 +477,8 @@ function cloze(){
  const result=h('div',{class:'msg bad'});
  const typeBox=h('input',{type:'text',class:'tb',placeholder:'또는 영어로 직접 입력',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false'});
  const typeRow=h('div',{},typeBox),dynTop=h('div'),dynBot=h('div');
- const tray=h('div',{class:'tray'},h('div',{class:'note',style:'text-align:center;margin-bottom:6px'},'글자 버튼을 누르거나, 칸에 직접 입력해도 돼요 · 필요 없는 글자 2개가 섞여 있어요'),dynTop,typeRow,dynBot);
+ const hint=h('div',{class:'note',style:'text-align:center;margin-bottom:4px'});
+ const tray=h('div',{class:'tray'},hint,dynTop,typeRow,dynBot);
  function advance(){for(let d=1;d<=B.length;d++){const j=(C.sel+d)%B.length;if(B[j].state!=='ok'&&blen(B[j])<B[j].core.length){C.sel=j;break;}}}
  function selectBlank(i){if(B[i].state==='ok'||C.lvDone)return;C.sel=i;if(B[i].state==='bad'){B[i].pick=[];B[i].txt=null;B[i].state='';}lastSel=-9;C.msg='';refresh();}
  typeBox.addEventListener('input',()=>{const b=B[C.sel];if(!b){typeBox.value='';return;}
@@ -498,13 +499,13 @@ function cloze(){
    h('button',{disabled:!b,onclick:()=>{if(b.txt!=null){b.txt=b.txt.slice(0,-1)||null;lastSel=-9;}else b.pick.pop();b.state='';refresh();}},'⌫ 지우기'),
    h('button',{disabled:!b,onclick:()=>{b.txt=null;b.pick=[];b.state='';lastSel=-9;refresh();}},'다시'),
    h('button',{class:'pri',disabled:!(full&&noBad),onclick:check},'✅ 채점'));
-  if(!b){dynTop.append(h('div',{class:'note',style:'text-align:center'},'틀린(빨간) 칸을 눌러 다시 채운 뒤 채점하세요.'));dynBot.append(ctl);return;}
+  if(!b){hint.textContent='';dynTop.append(h('div',{class:'note',style:'text-align:center'},'틀린(빨간) 칸을 눌러 다시 채운 뒤 채점하세요.'));dynBot.append(ctl);return;}
   const chips=h('div',{class:'chips',style:'justify-content:center'});
   b.pool.forEach((p,i)=>chips.append(h('button',{class:'chip l',disabled:b.pick.includes(i)||blen(b)>=b.core.length||b.txt!=null,onclick:()=>{
    b.pick.push(i);b.state='';
    if(b.pick.length===b.core.length)advance();
    refresh();if(els[C.sel])els[C.sel].scrollIntoView({block:'nearest'});}},p.ch)));
-  dynTop.append(h('div',{class:'note',style:'text-align:center;margin-bottom:4px'},'('+(C.sel+1)+'/'+B.length+'번째 빈칸)'),chips);
+  hint.textContent='불필요한 글자 2개가 섞여있음 ('+(C.sel+1)+'/'+B.length+')';dynTop.append(chips);
   dynBot.append(ctl);
  }
  function check(){
@@ -590,6 +591,33 @@ function flowView(){
     h('button',{onclick:()=>{P.ans=[];P.res=null;P.msg='';practice();}},'다시 놓기'))));
 }
 
+function mkSStudy(){const ids=S.sents.map((q,i)=>i).filter(i=>!S.sents[i].mark),n=ids.length;
+ return{ids,i:0,seen:new Set([0]),view:'both',rev:false,list:false,moves:0,total:n,wrong:{},fa:{},t0:Date.now(),done:n<=1,end:n<=1?Date.now():0,msg:''};}
+function sstudyView(){
+ const X=S.ses.sstudy,pane=document.getElementById('pane'),n=X.total;
+ const enOf=q=>[q.spk?h('b',{class:'spk'},q.spk+': '):null].concat(q.toks.map(t=>t.mk?h('b',{style:'color:var(--ac)'},t.w+' '):t.w+' '));
+ const modeBtn=(v,l)=>h('button',{class:'sm tab','aria-pressed':X.view===v,onclick:()=>{X.view=v;X.rev=false;practice();}},l);
+ const bar=h('div',{class:'row',style:'gap:6px;margin:0 0 8px'},modeBtn('both','영어+해석'),modeBtn('ko','해석 보고 떠올리기'),modeBtn('en','영어만'),
+  h('button',{class:'sm',style:'margin-left:auto',onclick:()=>{X.list=!X.list;practice();}},X.list?'카드로 보기':'전체 보기'));
+ if(X.list){
+  const box=h('div',{class:'card'});
+  S.sents.forEach((q,i)=>{if(q.mark){box.append(h('div',{class:'spk',style:'margin:12px 0 4px'},'■ '+q.label));return;}
+   box.append(h('div',{style:'margin:8px 0;line-height:1.7'},enOf(q),S.tr[i]?h('div',{class:'tr',style:'margin:0'},S.tr[i]):null));});
+  pane.append(...pgHead(Math.round(X.seen.size/n*100),'전체 보기 · 외우려면 카드로 보기에서 한 장씩 넘겨 보세요'),bar,box);return;
+ }
+ const idx=X.ids[X.i],q=S.sents[idx],ko=S.tr[idx]||'';
+ let title='';for(let k=idx;k>=0;k--){if(S.sents[k].mark){title=S.sents[k].label;break;}}
+ const showEn=X.view!=='ko'||X.rev,showKo=X.view!=='en'||X.rev;
+ const go=d=>{X.i+=d;X.rev=false;X.moves++;X.seen.add(X.i);if(X.seen.size===n&&!X.done){X.done=true;X.end=Date.now();}practice();};
+ const card=h('div',{class:'card'},h('div',{class:'note'},(X.i+1)+' / '+n+(title?' · ■ '+title:'')));
+ if(showEn)card.append(h('div',{class:'prompt',style:'font-size:21px;line-height:1.7'},enOf(q)));
+ if(showKo&&ko)card.append(h('div',{class:'tr',style:'margin:8px 0;font-size:16px'},ko));
+ if(!showEn&&!ko)card.append(h('div',{class:'note'},'이 문장에는 해석이 없어요. "영어+해석"으로 보세요.'));
+ if(!(showEn&&showKo))card.append(h('div',{class:'row',style:'margin:10px 0'},h('button',{class:'pri',onclick:()=>{X.rev=true;practice();}},'👁 보기')));
+ card.append(h('div',{class:'row',style:'margin-top:12px'},h('button',{disabled:X.i===0,onclick:()=>go(-1)},'◀ 이전'),h('button',{class:'pri',disabled:X.i===n-1,onclick:()=>go(1)},'다음 ▶')));
+ pane.append(...pgHead(Math.round(X.seen.size/n*100),'본 문장 '+X.seen.size+'/'+n+(X.done?' · ✓ 모든 문장을 봤어요!':'')),bar,card,
+  X.done?h('div',{class:'row'},h('button',{class:'pri',onclick:()=>results('sstudy')},'📋 결과지 보기')):null);
+}
 function studyView(){
  const X=S.ses.wstudy,pane=document.getElementById('pane'),w=S.words[X.i],n=X.total;
  const show=!X.hide||X.rev;
@@ -637,7 +665,7 @@ function wordQ(m){
    if(W.pick.length&&W.txt.trim()){W.pick=[];W.ok=null;W.msg='';practice();const nb=document.getElementById('typebox');nb.focus();nb.setSelectionRange(nb.value.length,nb.value.length);return;}
    chk.disabled=!can();});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!chk.disabled)chk.click();}});
-  card.append(chips,h('div',{class:'note',style:'text-align:center;margin-top:6px'},'글자 버튼을 누르거나, 아래 칸에 직접 입력해도 돼요 · 필요 없는 글자 2개가 섞여 있어요'),inp,msg,
+  card.append(chips,h('div',{class:'note',style:'text-align:center;margin-top:4px'},'불필요한 글자 2개가 섞여있음 ('+(n-left+1)+'/'+n+')'),inp,msg,
    h('div',{class:'row',style:'margin-top:8px'},
    W.ok===true?nextBtn:chk,
    W.ok!==true?h('button',{disabled:!W.pick.length,onclick:()=>{W.pick.pop();W.ok=null;W.msg='';practice();}},'⌫ 지우기'):null,
@@ -652,7 +680,7 @@ function infoOf(mode){
  const X=S.ses[mode],n=S.sents.length;let pct,detail,reps,lvTxt='';
  if(mode==='cloze'){const C=X;pct=C.ft?Math.round(C.fa/C.ft*100):null;detail='첫 시도 정답 '+C.fa+'/'+C.ft+' 빈칸';reps='채점 '+C.checks+'회 (틀린 채점 '+C.bad+'회)';
   const clr=[1,2,3,4].filter(k=>C.cleared[k]).map(k=>k+'단계 '+LNAME[k-1]).join(', ');lvTxt=C.level+'단계 '+LNAME[C.level-1]+' (빈칸 '+LN[C.level-1]+')'+(clr?' · 완료한 단계: '+clr:'');}
- else if(mode==='wstudy'){pct=null;detail='본 카드 '+X.seen.size+'/'+X.total;reps='카드를 넘겨 본 횟수 '+X.moves+'회';}
+ else if(mode==='wstudy'||mode==='sstudy'){pct=null;detail='본 카드 '+X.seen.size+'/'+X.total;reps='카드를 넘겨 본 횟수 '+X.moves+'회';}
  else if(mode==='flow'){const ps=X.parts.filter(p=>p.fa!==null),tot=ps.reduce((t,p)=>t+p.idxs.length,0),ok=ps.reduce((t,p)=>t+p.fa,0),dn=X.parts.filter(p=>p.done).length,ch=X.parts.reduce((t,p)=>t+p.checks,0);
   pct=tot?Math.round(ok/tot*100):null;detail=tot?'처음 확인에서 '+ok+'/'+tot+'문장 위치 정답 · 파트 '+dn+'/'+X.parts.length+' 완료':'아직 확인하지 않았어요';reps='확인 '+ch+'회 (틀린 확인 '+Math.max(0,ch-dn)+'회)';}
  else{const att=Object.keys(X.fa).length,ok=Object.values(X.fa).filter(Boolean).length,u=mode==='order'?'문장':'단어';pct=att?Math.round(ok/att*100):null;detail='첫 시도 정답 '+ok+'/'+att+' '+u+' (전체 '+X.total+u+')';reps='다시 푼 '+u+' '+X.repeats+'회 (총 시도 '+X.attempts+'회)';}
@@ -682,7 +710,7 @@ function results(mode){
   h('h1',{},'📋 '+label+' 결과지'+(done?'':' (중간)')),banner,
   h('div',{class:'card'},h('div',{class:'kv'},rows),
    h('div',{style:'margin-top:14px'},h('div',{class:'note'},'정답률 (첫 시도 기준)'),h('div',{class:'pct'},I.pct==null?'-':I.pct+'%'),h('div',{class:'note'},I.detail))),
-  mode==='wstudy'?null:h('div',{class:'card'},h('b',{},'틀린 항목 ('+wr.length+'개)'),
+  (mode==='wstudy'||mode==='sstudy')?null:h('div',{class:'card'},h('b',{},'틀린 항목 ('+wr.length+'개)'),
    wr.length?wr.map(i=>h('div',{class:'wr'},h('div',{},wrongText(mode,i)),/^w/.test(mode)||!S.tr[i]?null:h('div',{class:'tr',style:'margin:2px 0'},S.tr[i]),h('div',{class:'note'},'틀린 횟수 '+X.wrong[i].n+'회'+(X.wrong[i].words.length?' · 틀린 단어: '+X.wrong[i].words.join(', '):''))))
     :h('div',{class:'msg ok'},done?'틀린 항목이 없어요! 🎉':'아직 틀린 항목이 없어요.')),
   h('div',{class:'row'},
