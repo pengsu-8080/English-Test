@@ -61,6 +61,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 :root[data-theme="dark"] .date{color:#8ab4ff}
 .seg{display:flex;border:2px solid var(--ac);border-radius:12px;overflow:hidden;margin:12px 0 8px}
 .seg button{flex:1;border:0;border-radius:0;background:var(--card);font-weight:700;font-size:16px;padding:11px 6px}
+.seg.s6 button{font-size:13px;padding:8px 2px}
 .seg button[aria-pressed="true"]{background:var(--ac);color:var(--acfg)}
 .lvb{padding:2px 10px;font-size:13px;font-weight:700;border-radius:99px;border:2px solid var(--lc);color:var(--lc);background:transparent}
 .lvb[aria-pressed="true"]{background:var(--lc);color:#fff}
@@ -111,7 +112,7 @@ const pid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function mergeInto(list){let add=0,upd=0;
  list.forEach(p=>{if(!p||typeof p!=='object')return;const t=typeOf(p);if(!['text','dialogue','words'].includes(t))return;
   const q={id:String(p.id||pid()),title:String(p.title||'제목 없음'),type:t,grade:String(p.grade||''),lesson:String(p.lesson||''),goals:String(p.goals||''),text:String(p.text||''),trans:String(p.trans||''),
-   words:Array.isArray(p.words)?p.words.map(w=>({en:String((w&&w.en)||''),ko:String((w&&w.ko)||''),def:String((w&&w.def)||''),ex:String((w&&w.ex)||''),exko:String((w&&w.exko)||'')})):[],createdAt:p.createdAt||Date.now()};
+   words:Array.isArray(p.words)?p.words.map(w=>({en:String((w&&w.en)||''),ko:String((w&&w.ko)||''),def:String((w&&w.def)||''),ex:String((w&&w.ex)||''),exko:String((w&&w.exko)||''),senses:cleanSenses(w&&w.senses)})):[],createdAt:p.createdAt||Date.now()};
   const i=shared.findIndex(x=>x.id===q.id);if(i>=0){shared[i]=q;upd++;}else{shared.push(q);add++;}});
  libSave();return{add,upd};}
 function importText(txt){let o;try{o=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim());}catch(e){return{err:'파일 내용을 읽을 수 없어요. 선생님이 보낸 파일이 맞는지 확인해 주세요.'};}
@@ -125,8 +126,8 @@ function saveFile(items,msgEl){const txt=exportJSON(items),name=exportName(items
  catch(e){msgEl.textContent='파일 저장이 안 되는 환경이에요. "📋 내용 복사"를 이용하세요.';}}
 const LV=[.3,.5,.7,1],LN=['30%','50%','70%','전부'],LNAME=['하수','중수','고수','마스터'];
 const TL={text:'본문',dialogue:'대화문',words:'단어'},TORD={words:0,dialogue:1,text:2};
-const MLBL={cloze:'빈칸 채우기',order:'문장 순서',flow:'대화 순서',sstudy:'학습',wstudy:'학습',wko:'영한',wen:'한영',wdef:'영영',wex:'예문 빈칸'};
-const MLONG={cloze:'빈칸 채우기',order:'문장 순서(문장별 단어 배열)',flow:'대화 순서 배열(문장 흐름)',sstudy:'문장 학습(카드 보기)',wstudy:'단어 학습(카드 보기)',wko:'영한 (영어→뜻)',wen:'한영 (뜻→영어)',wdef:'영영 (영영풀이→단어)',wex:'예문 빈칸 채우기'};
+const MLBL={cloze:'빈칸 채우기',order:'문장 순서',flow:'대화 순서',sstudy:'학습',wstudy:'학습',wko:'영한',wen:'한영',wdef:'영영',wex:'예문 빈칸',wpoly:'다의어'};
+const MLONG={cloze:'빈칸 채우기',order:'문장 순서(문장별 단어 배열)',flow:'대화 순서 배열(문장 흐름)',sstudy:'문장 학습(카드 보기)',wstudy:'단어 학습(카드 보기)',wko:'영한 (영어→뜻)',wen:'한영 (뜻→영어)',wdef:'영영 (영영풀이→단어)',wex:'예문 빈칸 채우기',wpoly:'다의어 (뜻 고르기·같은 뜻 찾기)'};
 const typeOf=p=>p.type||p.kind||'text';
 const S={title:'',type:'text',grade:'',lesson:'',sents:[],tr:[],words:[],widx:{},showTr:true,mode:'cloze',rank:null,ses:{},modes:[]};
 function parse(text){
@@ -169,7 +170,7 @@ RV.sents=RV.sents||{};RV.words=RV.words||{};
 const rvSave=()=>{try{localStorage.setItem('memo_review',JSON.stringify(RV));}catch(e){}};
 function rvRemove(kind,key){if(RV[kind][key]){delete RV[kind][key];rvSave();}}
 function rvAddSent(i){const q=S.sents[i];if(!q||q.mark)return;const t=sentText(i),k=t.toLowerCase();const e=RV.sents[k]||(RV.sents[k]={s:t,tr:S.tr[i]||'',src:S.title,n:0,ts:0});e.n++;e.ts=Date.now();rvSave();}
-function rvAddWord(i){const w=S.words[i];if(!w)return;const k=w.en.toLowerCase();const e=RV.words[k]||(RV.words[k]={en:w.en,ko:w.ko,def:w.def||'',ex:w.ex||'',exko:w.exko||'',src:S.title,n:0,ts:0});e.n++;e.ts=Date.now();rvSave();}
+function rvAddWord(i){const w=S.words[i];if(!w)return;const k=w.en.toLowerCase();const e=RV.words[k]||(RV.words[k]={en:w.en,ko:w.ko,def:w.def||'',ex:w.ex||'',exko:w.exko||'',senses:w.senses||[],src:S.title,n:0,ts:0});e.n++;e.ts=Date.now();rvSave();}
 function rvAuto(X,i){const isW=/^w/.test(X.mode||'');if(isW&&S.review==='words')rvRemove('words',S.words[i].en.toLowerCase());else if(!isW&&S.review==='sents')rvRemove('sents',sentText(i).toLowerCase());}
 function twoStep(btn,fn){if(btn.dataset.arm){clearTimeout(btn._t);btn.dataset.arm='';btn.textContent=btn._old;fn();return;}btn.dataset.arm='1';btn._old=btn.textContent;btn.textContent='정말?';btn._t=setTimeout(()=>{btn.dataset.arm='';btn.textContent=btn._old;},3000);}
 function addWrong(X,i,word){const w=X.wrong[i]||(X.wrong[i]={n:0,words:[]});w.n++;if(word&&!w.words.includes(word))w.words.push(word);
@@ -215,12 +216,12 @@ function start(p){
  const type=typeOf(p);
  Object.assign(S,{title:p.title||'내 본문',type,grade:p.grade||'',lesson:p.lesson||'',showTr:true,ses:{},sents:[],tr:[],words:[],widx:{},parts:[],goals:p.goals||'',review:p.review||''});
  if(type==='words'){
-  S.words=(p.words||[]).filter(w=>w&&w.en&&w.ko).map(w=>({en:String(w.en).trim(),ko:String(w.ko).trim(),def:String(w.def||'').trim(),ex:String(w.ex||'').trim(),exko:String(w.exko||'').trim()}));
+  S.words=(p.words||[]).filter(w=>w&&w.en&&w.ko).map(w=>({en:String(w.en).trim(),ko:String(w.ko).trim(),def:String(w.def||'').trim(),ex:String(w.ex||'').trim(),exko:String(w.exko||'').trim(),senses:cleanSenses(w.senses)}));
   if(!S.words.length)return false;
   S.words.forEach(w=>{w.mx=matchEx(w);});
   const all=S.words.map((w,i)=>i);
-  S.widx={wko:new Set(S.words.map(w=>w.ko)).size>1?all:[],wen:all,wdef:all.filter(i=>S.words[i].def),wex:all.filter(i=>S.words[i].mx)};
-  S.modes=['wstudy','wko','wen','wdef','wex'].filter(m=>m==='wstudy'||S.widx[m].length);
+  S.widx={wko:new Set(S.words.map(w=>w.ko)).size>1?all:[],wen:all,wdef:all.filter(i=>S.words[i].def),wex:all.filter(i=>S.words[i].mx),wpoly:all.filter(i=>S.words[i].senses.length>=2)};
+  S.modes=['wstudy','wko','wen','wdef','wex','wpoly'].filter(m=>m==='wstudy'||S.widx[m].length);
  }else{
   const sents=parse(p.text||'');if(!sents.some(x=>!x.mark))return false;
   S.sents=sents;S.tr=(p.trans||'').split(/\r?\n/).map(x=>x.trim());applyGoals(sents,S.goals);prepText(sents);S.parts=buildParts();
@@ -254,11 +255,32 @@ function spellSetup(W,ans){const chars=[...ans.replace(/\s+/g,'')],low=ans.toLow
  W.txt='';W.lastChk=null;W.ans=ans;W.chars=chars;W.pool=shuffle(chars.map((c,i)=>({ch:c,i})).concat(ex.map((c,k)=>({ch:c,i:chars.length+k}))));W.pick=[];}
 function builtStr(W){let k=0,out='';for(const c of W.ans){if(/\s/.test(c)){out+='\u00a0\u00a0';continue;}out+=k<W.pick.length?W.pool[W.pick[k]].ch:'_';k++;}return out;}
 function mkWS(m){const W=mkQ(shuffle(S.widx[m]));W.mode=m;S.ses[m]=W;loadWQ(W);}
+function cleanSenses(a){return(Array.isArray(a)?a:[]).map(x=>({ko:String((x&&x.ko)||'').trim(),exs:(Array.isArray(x&&x.exs)?x.exs:[]).map(e=>String(e).trim()).filter(Boolean)})).filter(x=>x.ko&&x.exs.length);}
+function parseSenses(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const c=l.includes('\t')?l.split('\t'):l.split(/\s*\|\s*/);return{ko:(c[0]||'').trim(),exs:c.slice(1).map(x=>x.trim()).filter(Boolean)};}).filter(x=>x.ko&&x.exs.length);}
+function sensesToLines(a){return(a||[]).map(x=>[x.ko].concat(x.exs).join(' | ')).join('\n');}
+function hl(sent,word){const m=matchEx({en:word,ex:sent});return m?[m.pre,h('b',{style:'text-decoration:underline;color:var(--ac)'},m.ans),m.post]:[sent];}
+function bagOpts(W,right,dis){const k=1+dis.length;
+ if(!W.bag||!W.bag.length||W.bagK!==k){let bg=shuffle([...Array(k).keys()]);if(k>1&&bg[bg.length-1]===W.lastPos){[bg[0],bg[bg.length-1]]=[bg[bg.length-1],bg[0]];}W.bag=bg;W.bagK=k;}
+ const pos=W.bag.pop();W.lastPos=pos;let oi=0;return[...Array(k).keys()].map(p=>p===pos?right:dis[oi++]);}
+function polyQ(i){
+ const w=S.words[i],items=[];w.senses.forEach((x,si)=>x.exs.forEach(t=>items.push({si,t})));
+ const multi=w.senses.map((x,si)=>({x,si})).filter(o=>o.x.exs.length>=2);
+ if(multi.length&&Math.random()<.5){
+  const pk=multi[Math.floor(Math.random()*multi.length)],pair=shuffle(pk.x.exs);
+  const dis=shuffle(items.filter(o=>o.si!==pk.si).map(o=>o.t)).slice(0,4);
+  if(dis.length>=2)return{type:'same',base:pair[0],right:pair[1],dis};
+ }
+ const it=items[Math.floor(Math.random()*items.length)],right=w.senses[it.si].ko;
+ const sameW=w.senses.map(x=>x.ko).filter(k=>k!==right);
+ const other=shuffle(S.words.flatMap((x,j)=>j===i?[]:(x.senses||[]).map(y=>y.ko)).filter(k=>k!==right&&!sameW.includes(k)));
+ return{type:'sense',sentence:it.t,right,dis:sameW.concat(other).slice(0,4)};
+}
 function loadWQ(W){const m=W.mode,i=W.q[0],w=S.words[i];W.tries=0;W.msg='';W.ok=null;
  if(m==='wko'){const o=shuffle(S.words.map((x,j)=>j).filter(j=>j!==i&&S.words[j].ko!==w.ko)).slice(0,4),k=1+o.length;
   if(!W.bag||!W.bag.length||W.bagK!==k){let bg=shuffle([...Array(k).keys()]);if(k>1&&bg[bg.length-1]===W.lastPos){[bg[0],bg[bg.length-1]]=[bg[bg.length-1],bg[0]];}W.bag=bg;W.bagK=k;}
   const pos=W.bag.pop();W.lastPos=pos;const oth=o.map(j=>({t:S.words[j].ko,right:false}));let oi=0;
   W.opts=[...Array(k).keys()].map(p=>p===pos?{t:w.ko,right:true}:oth[oi++]);}
+ else if(m==='wpoly'){const q=polyQ(i);W.pq=q;W.opts=bagOpts(W,{t:q.right,right:true},q.dis.map(t=>({t,right:false})));}
  else spellSetup(W,m==='wex'?w.mx.ans:w.en);}
 
 /* ---------- progress ---------- */
@@ -365,13 +387,14 @@ function editor(p){
  const renumW=()=>wrows.forEach((r,i)=>{r.n.textContent=(i+1)+'번 단어';});
  function addW(w){w=w||{};
   const en=h('input',{type:'text',placeholder:'영문 (예: hike)',style:'flex:1;min-width:0'}),ko=h('input',{type:'text',placeholder:'뜻 (예: 등산하다)',style:'flex:1;min-width:0'});
+  const po=h('textarea',{placeholder:'다의어 (선택) — 한 줄에 뜻 하나\n뜻 | 예문1 | 예문2\n예) 가까운 | She is a close friend. | The shop is close to my house.',style:'min-height:78px;margin-top:6px'});po.value=sensesToLines(w.senses);
   const df=h('textarea',{placeholder:'영영풀이 (예: to go for a long walk in the mountains)',style:'min-height:48px;margin-top:6px'}),ex=h('textarea',{placeholder:'예문 (단어가 그대로 또는 -s/-ed/-ing 형태로 들어가면 빈칸이 돼요)',style:'min-height:48px;margin-top:6px'}),exk=h('textarea',{placeholder:'예문 해석 (한글, 선택)',style:'min-height:48px;margin-top:6px'});
   en.value=w.en||'';ko.value=w.ko||'';df.value=w.def||'';ex.value=w.ex||'';exk.value=w.exko||'';
-  [en,ko,df,ex,exk].forEach(x=>x.addEventListener('input',count));
-  const n=h('b',{class:'sp num'}),r={en,ko,df,ex,exk,n};
-  const el=h('div',{class:'card',style:'padding:10px'},h('div',{class:'row'},n,h('button',{class:'sm',onclick:()=>{wrows.splice(wrows.indexOf(r),1);el.remove();renumW();count();}},'🗑 삭제')),h('div',{class:'row',style:'margin-top:4px;flex-wrap:nowrap'},en,ko),df,ex,exk);
+  [en,ko,df,ex,exk,po].forEach(x=>x.addEventListener('input',count));
+  const n=h('b',{class:'sp num'}),r={en,ko,df,ex,exk,po,n};
+  const el=h('div',{class:'card',style:'padding:10px'},h('div',{class:'row'},n,h('button',{class:'sm',onclick:()=>{wrows.splice(wrows.indexOf(r),1);el.remove();renumW();count();}},'🗑 삭제')),h('div',{class:'row',style:'margin-top:4px;flex-wrap:nowrap'},en,ko),df,ex,exk,h('details',{class:'bulk',open:(w.senses&&w.senses.length)?true:null},h('summary',{},'🔀 다의어 뜻 추가 (선택)'),po));
   wrows.push(r);wbox.append(el);renumW();count();}
- function collectWords(){return wrows.map(r=>({en:r.en.value.trim(),ko:r.ko.value.trim(),def:r.df.value.trim(),ex:r.ex.value.trim(),exko:r.exk.value.trim()})).filter(w=>w.en&&w.ko);}
+ function collectWords(){return wrows.map(r=>{const se=parseSenses(r.po.value);return{en:r.en.value.trim(),ko:r.ko.value.trim()||se.map(x=>x.ko).join(', '),def:r.df.value.trim(),ex:r.ex.value.trim(),exko:r.exk.value.trim(),senses:se};}).filter(w=>w.en&&w.ko);}
  if(p&&t0==='words')(p.words||[]).forEach(addW);
  const bulkT=h('textarea',{placeholder:'엑셀·구글시트에서 복사해 붙여넣기 (한 줄에 한 단어)\n영문⇥뜻⇥영영풀이⇥예문⇥예문해석  (탭으로 구분, 영문·뜻 외에는 생략 가능)',style:'min-height:110px'});
  const bulk=h('details',{class:'bulk'},h('summary',{},'📋 표(엑셀)에서 한꺼번에 붙여넣기'),bulkT,
@@ -379,7 +402,15 @@ function editor(p){
    if(wrows.length&&wrows.every(r=>!r.en.value.trim()&&!r.ko.value.trim())){wrows.forEach(r=>r.n.closest('.card').remove());wrows.length=0;}
    lines(bulkT.value).filter(Boolean).forEach(l=>{let c=l.split('\t');if(c.length<2)c=l.split('|');addW({en:(c[0]||'').trim(),ko:(c[1]||'').trim(),def:(c[2]||'').trim(),ex:(c[3]||'').trim(),exko:(c[4]||'').trim()});});
    bulkT.value='';bulk.open=false;}},'단어 칸으로 나누기'));
- const wordBlock=h('div',{},h('div',{class:'note'},'영문·뜻은 필수예요. 영영풀이와 예문은 입력한 단어만 영영·예문 빈칸 학습에 쓰여요.'),wbox,h('div',{class:'row'},h('button',{class:'sm',onclick:()=>addW()},'＋ 단어 추가')),bulk);
+ const polyT=h('textarea',{placeholder:'엑셀·구글시트에서 복사해 붙여넣기 (한 줄에 뜻 하나)\n단어⇥뜻⇥예문1⇥예문2 …  (같은 단어는 여러 줄이어도 한 단어로 묶여요)',style:'min-height:110px'});
+ const bulkP=h('details',{class:'bulk'},h('summary',{},'🔀 다의어 표(엑셀)에서 한꺼번에 붙여넣기'),polyT,
+  h('button',{class:'sm',style:'margin-top:8px',onclick:()=>{
+   lines(polyT.value).filter(Boolean).forEach(l=>{const c=l.includes('\t')?l.split('\t'):l.split(/\s*\|\s*/),en=(c[0]||'').trim(),ko=(c[1]||'').trim(),exs=c.slice(2).map(x=>x.trim()).filter(Boolean);if(!en||!ko||!exs.length)return;
+    let r=wrows.find(x=>x.en.value.trim().toLowerCase()===en.toLowerCase());
+    if(!r){if(wrows.length&&wrows.every(x=>!x.en.value.trim()&&!x.ko.value.trim())){wrows.forEach(x=>x.n.closest('.card').remove());wrows.length=0;}addW({en});r=wrows[wrows.length-1];}
+    r.po.value=(r.po.value.trim()?r.po.value.trim()+'\n':'')+[ko].concat(exs).join(' | ');const d=r.po.closest('details');if(d)d.open=true;if(!r.ko.value.trim())r.ko.value=ko;});
+   polyT.value='';bulkP.open=false;count();}},'다의어 칸으로 나누기'));
+ const wordBlock=h('div',{},h('div',{class:'note'},'영문·뜻은 필수예요. 영영풀이·예문·다의어는 입력한 단어만 해당 학습에 쓰여요. 다의어는 뜻이 2개 이상일 때 ‘다의어’ 탭이 생겨요.'),wbox,h('div',{class:'row'},h('button',{class:'sm',onclick:()=>addW()},'＋ 단어 추가')),bulk,bulkP);
  if(!wrows.length){addW();addW();}
  const sync=()=>{const w=kind.value==='words';goalBox.style.display=w?'none':'';textBlock.style.display=w?'none':'';wordBlock.style.display=w?'':'none';count();};
  kind.addEventListener('change',sync);sync();
@@ -426,7 +457,7 @@ function practice(){
  app.replaceChildren(
   h('div',{class:'row'},h('button',{onclick:home},'← 목록'),h('b',{class:'sp'},S.title),h('button',{onclick:()=>results(S.mode)},'📋 결과지')),
   S.goals.trim()&&S.type!=='words'?h('div',{class:'note',style:'margin:8px 0 0'},'🎯 학습목표: '+S.goals.split(/[\n;]+/).map(x=>x.trim()).filter(Boolean).join(' · ')):null,
-  h('div',{class:'seg'},S.modes.map(tab)),
+  h('div',{class:'seg'+(S.modes.length>5?' s6':'')},S.modes.map(tab)),
   hasTr?h('label',{style:'display:flex;gap:6px;align-items:center;margin:0 0 6px;color:var(--fg)'},h('input',{type:'checkbox',checked:S.showTr||null,onchange:e=>{S.showTr=e.target.checked;practice();}}),S.type==='words'?'예문 해석 보기':'한글 해석 보기'):null,
   h('div',{id:'pane'}));
  const m=S.mode;if(m==='cloze')cloze();else if(m==='order')order();else if(m==='flow')flowView();else if(m==='sstudy')sstudyView();else if(m==='wstudy')studyView();else wordQ(m);
@@ -625,6 +656,7 @@ function studyView(){
  const card=h('div',{class:'card'},h('div',{class:'note'},(X.i+1)+' / '+n),h('div',{class:'prompt',style:'font-size:30px'},w.en));
  if(show){
   card.append(h('div',{class:'prompt',style:'font-size:22px;color:var(--ac)'},w.ko));
+  if(w.senses&&w.senses.length>=2)card.append(h('div',{style:'margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--chip)'},h('span',{class:'badge'},'다의어'),...w.senses.map(x=>h('div',{style:'margin-top:6px;line-height:1.7'},h('b',{},x.ko),' · ',hl(x.exs[0],w.en)))));
   if(w.def)card.append(h('div',{style:'margin:8px 0'},h('span',{class:'badge'},'영영'),' '+w.def));
   if(w.ex){card.append(h('div',{style:'margin:8px 0;line-height:1.8'},h('span',{class:'badge'},'예문'),' ',w.mx?[w.mx.pre,h('b',{style:'color:var(--ac)'},w.mx.ans),w.mx.post]:w.ex));
    if(w.exko)card.append(h('div',{class:'tr',style:'margin:0'},w.exko));}
@@ -642,9 +674,10 @@ function wordQ(m){
  if(i in W.fa&&W.fa[i]===false)card.append(h('div',{class:'badge',style:'margin-bottom:8px;display:inline-block'},'↻ 다시 풀기'));
  const nextBtn=h('button',{class:'pri',onclick:()=>qNext(m,loadWQ)},W.q.length===1&&W.tries===1?'결과지 보기':'다음 →');
  const msg=h('div',{class:'msg '+(W.ok===true?'ok':W.ok===false?'bad':'')},W.msg);
- if(m==='wko'){
-  card.append(h('div',{class:'note'},'알맞은 뜻을 고르세요'),h('div',{class:'prompt'},w.en));
-  W.opts.forEach(o=>card.append(h('button',{class:'opt'+(W.ok===true&&o.right?' good':'')+(o.tried?' bad':''),disabled:W.ok===true||o.tried,onclick:()=>{if(!o.right)o.tried=true;qAttempt(W,i,o.right);practice();if(W.ok===true)autoNext(m,loadWQ);}},o.t)));
+ if(m==='wko'||m==='wpoly'){
+  if(m==='wko')card.append(h('div',{class:'note'},'알맞은 뜻을 고르세요'),h('div',{class:'prompt'},w.en));
+  else{const q=W.pq;card.append(h('div',{class:'note'},q.type==='sense'?'밑줄 친 단어의 뜻으로 알맞은 것을 고르세요':'밑줄 친 단어의 뜻이 아래 문장과 같은 것을 고르세요'),h('div',{class:'prompt',style:'font-size:19px;line-height:1.8'},hl(q.type==='sense'?q.sentence:q.base,w.en)));}
+  W.opts.forEach(o=>card.append(h('button',{class:'opt'+(W.ok===true&&o.right?' good':'')+(o.tried?' bad':''),disabled:W.ok===true||o.tried,onclick:()=>{if(!o.right)o.tried=true;qAttempt(W,i,o.right);practice();if(W.ok===true)autoNext(m,loadWQ);}},m==='wpoly'&&W.pq.type==='same'?hl(o.t,w.en):o.t)));
   card.append(msg,W.ok===true?h('div',{class:'row'},nextBtn):null);
  }else{
   const built=h('span',{class:'built'+(W.ok===true?' good':W.ok===false?' bad':'')},builtStr(W));
@@ -675,7 +708,7 @@ function wordQ(m){
 }
 
 /* ---------- result sheets ---------- */
-function wrongText(mode,i){return /^w/.test(mode)?S.words[i].en+' — '+S.words[i].ko:sentText(i);}
+function wrongText(mode,i){return /^w/.test(mode)?S.words[i].en+' — '+(mode==='wpoly'?S.words[i].senses.map(x=>x.ko).join(' / '):S.words[i].ko):sentText(i);}
 function infoOf(mode){
  const X=S.ses[mode],n=S.sents.length;let pct,detail,reps,lvTxt='';
  if(mode==='cloze'){const C=X;pct=C.ft?Math.round(C.fa/C.ft*100):null;detail='첫 시도 정답 '+C.fa+'/'+C.ft+' 빈칸';reps='채점 '+C.checks+'회 (틀린 채점 '+C.bad+'회)';
